@@ -78,7 +78,19 @@ async function updateUserRole(userId, role) {
   return sanitizeUser(user);
 }
 
+/**
+ * List active users eligible for account/lead ownership assignment (Admin & SalesManager).
+ */
+async function listAssignees() {
+  assertDatabaseReady();
+  const users = await User.find({ isActive: true })
+    .select('_id name email role')
+    .sort({ name: 1 });
+  return users.map(sanitizeUser);
+}
+
 module.exports = {
   listUsers,
   updateUserRole,
+  listAssignees,
 };

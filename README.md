@@ -102,3 +102,5 @@ MarketPulse/
 - [Milestone 1 Learning Guide](docs/learning/milestone-1.md)
 - [Milestone 2 Learning Guide](docs/learning/milestone-2.md)
 - [Milestone 3 Learning Guide](docs/learning/milestone-3.md)
+- [Milestone 4 Learning Guide](docs/learning/milestone-4.md)
+- [Milestone 5 Learning Guide](docs/learning/milestone-5.md)

@@ -1,34 +1,82 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { getCompanies } from '../../api/companies.api';
+import { getContacts } from '../../api/contacts.api';
+import apiClient from '../../api/client';
 import { clearToken, getStoredUser } from '../../utils/authStorage';
-import { SearchInput, useToast } from '../common';
+import { Badge, SearchInput, useToast } from '../common';
+import { INTENT_BADGE_VARIANT } from '../../utils/formatters';
 
 /**
- * Persistent top bar with mobile drawer trigger, global quick search,
- * notifications bell shortcut, and profile/logout menu.
+ * Persistent top bar with mobile drawer trigger, live global quick search
+ * across Companies & Contacts, notifications bell shortcut, and profile/logout menu.
  */
 export default function TopBar({ onOpenMobileMenu }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [results, setResults] = useState({ companies: [], contacts: [] });
+  const searchBoxRef = useRef(null);
+
   const user = getStoredUser() || {
-    name: 'Stage 2 Preview',
-    email: 'preview@marketpulse.local',
+    name: 'MarketPulse User',
+    email: '',
   };
 
-  const handleGlobalSearch = (query) => {
-    if (query.trim()) {
-      showToast(`Quick search for "${query.trim()}" will query API in Stage 5.`, 'info');
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const handleGlobalSearch = useCallback(async (rawQuery) => {
+    const q = rawQuery.trim();
+    setSearchQuery(q);
+    if (q.length < 2) {
+      setResults({ companies: [], contacts: [] });
+      setSearchOpen(false);
+      return;
     }
-  };
 
-  const handleLogout = () => {
+    setSearching(true);
+    setSearchOpen(true);
+    try {
+      const [compRes, contRes] = await Promise.all([
+        getCompanies({ search: q, limit: 4 }),
+        getContacts({ search: q, limit: 4 }),
+      ]);
+      setResults({
+        companies: compRes.data?.data?.companies || [],
+        contacts: contRes.data?.data?.contacts || [],
+      });
+    } catch {
+      setResults({ companies: [], contacts: [] });
+    } finally {
+      setSearching(false);
+    }
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await apiClient.post('/auth/logout');
+    } catch {
+      // Client-side token removal still signs out cleanly
+    }
     clearToken();
     setMenuOpen(false);
-    showToast('Signed out of Stage 2 shell.', 'info');
+    showToast('Signed out successfully.', 'info');
     navigate('/login');
   };
+
+  const hasResults = results.companies.length > 0 || results.contacts.length > 0;
 
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
@@ -44,13 +92,112 @@ export default function TopBar({ onOpenMobileMenu }) {
           </svg>
         </button>
 
-        <div className="hidden max-w-md flex-1 sm:block">
+        <div ref={searchBoxRef} className="relative hidden max-w-md flex-1 sm:block">
           <SearchInput
-            placeholder="Quick search companies, contacts, leads..."
+            placeholder="Quick search companies or contacts..."
             onSearch={handleGlobalSearch}
-            delay={450}
+            delay={350}
             ariaLabel="Global quick search"
           />
+
+          {searchOpen && searchQuery.length >= 2 && (
+            <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+              {searching ? (
+                <div className="px-4 py-3 text-xs text-slate-500">Searching accounts & contacts...</div>
+              ) : !hasResults ? (
+                <div className="px-4 py-3 text-xs text-slate-500">
+                  No companies or contacts matching &ldquo;{searchQuery}&rdquo;.
+                </div>
+              ) : (
+                <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                  {results.companies.length > 0 && (
+                    <div className="p-2">
+                      <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        <span>Companies</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            navigate(`/companies?search=${encodeURIComponent(searchQuery)}`);
+                          }}
+                          className="text-amber-700 hover:underline"
+                        >
+                          View all →
+                        </button>
+                      </div>
+                      {results.companies.map((c) => (
+                        <button
+                          key={c._id}
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            navigate(`/companies/${c._id}`);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-slate-900">{c.name}</p>
+                            <p className="truncate text-xs text-slate-500">{c.domain}</p>
+                          </div>
+                          <Badge variant={INTENT_BADGE_VARIANT[c.intentLevel] || 'neutral'} size="sm">
+                            {c.intentLevel}
+                          </Badge>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {results.contacts.length > 0 && (
+                    <div className="p-2">
+                      <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        <span>Contacts</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            navigate(`/contacts?search=${encodeURIComponent(searchQuery)}`);
+                          }}
+                          className="text-amber-700 hover:underline"
+                        >
+                          View all →
+                        </button>
+                      </div>
+                      {results.contacts.map((ct) => (
+                        <button
+                          key={ct._id}
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            if (ct.companyId?._id) {
+                              navigate(`/companies/${ct.companyId._id}`);
+                            } else {
+                              navigate(`/contacts?search=${encodeURIComponent(ct.email)}`);
+                            }
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-slate-900">
+                              {ct.firstName} {ct.lastName}
+                            </p>
+                            <p className="truncate text-xs text-slate-500">
+                              {ct.jobTitle || ct.email}
+                              {ct.companyId?.name ? ` • ${ct.companyId.name}` : ''}
+                            </p>
+                          </div>
+                          {ct.isPrimary && (
+                            <Badge variant="success" size="sm">
+                              Primary
+                            </Badge>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

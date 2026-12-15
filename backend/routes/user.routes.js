@@ -8,7 +8,15 @@ const { ROLES, ROLE_LIST } = require('../utils/constants');
 
 const router = express.Router();
 
-router.use(verifyJWT, authorizeRoles(ROLES.ADMIN));
+router.use(verifyJWT);
+
+router.get(
+  '/assignees',
+  authorizeRoles(ROLES.ADMIN, ROLES.SALES_MANAGER),
+  userController.listAssignees
+);
+
+router.use(authorizeRoles(ROLES.ADMIN));
 
 const listUsersValidation = [
   query('page').optional().isInt({ min: 1 }).withMessage('page must be a positive integer'),

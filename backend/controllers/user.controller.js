@@ -26,7 +26,20 @@ const updateUserRole = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * GET /api/users/assignees (Admin & SalesManager)
+ */
+const listAssignees = asyncHandler(async (_req, res) => {
+  const users = await userService.listAssignees();
+  return sendSuccess(res, {
+    statusCode: 200,
+    data: users,
+    message: 'Assignees retrieved successfully',
+  });
+});
+
 module.exports = {
   listUsers,
   updateUserRole,
+  listAssignees,
 };

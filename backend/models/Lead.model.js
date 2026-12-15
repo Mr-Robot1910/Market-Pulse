@@ -35,8 +35,8 @@ const leadSchema = new mongoose.Schema(
     },
     title: {
       type: String,
-      required: [true, 'Lead title is required'],
       trim: true,
+      default: '',
       maxlength: [160, 'Lead title cannot exceed 160 characters'],
     },
     status: {
@@ -85,6 +85,10 @@ const leadSchema = new mongoose.Schema(
   }
 );
 
+leadSchema.index({ companyId: 1 });
+leadSchema.index({ status: 1 });
+leadSchema.index({ assignedTo: 1 });
+leadSchema.index({ createdAt: -1 });
 leadSchema.index({ companyId: 1, status: 1 });
 leadSchema.index({ assignedTo: 1, status: 1 });
 

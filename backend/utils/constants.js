@@ -30,9 +30,19 @@ const LEAD_STATUSES = Object.freeze([
   'Qualified',
   'Proposal',
   'Negotiation',
-  'Won',
+  'Converted',
   'Lost',
 ]);
+
+const LEAD_STATUS_TRANSITIONS = Object.freeze({
+  New: Object.freeze(['Contacted', 'Lost']),
+  Contacted: Object.freeze(['Qualified', 'Lost']),
+  Qualified: Object.freeze(['Proposal', 'Lost']),
+  Proposal: Object.freeze(['Negotiation', 'Converted', 'Lost']),
+  Negotiation: Object.freeze(['Converted', 'Lost']),
+  Lost: Object.freeze(['New']),
+  Converted: Object.freeze([]),
+});
 
 const EVENT_TYPES = Object.freeze([
   'page_view',
@@ -94,6 +104,7 @@ module.exports = {
   INTENT_LEVEL_LIST,
   INTENT_THRESHOLDS,
   LEAD_STATUSES,
+  LEAD_STATUS_TRANSITIONS,
   EVENT_TYPES,
   CAMPAIGN_CHANNELS,
   CAMPAIGN_STATUSES,

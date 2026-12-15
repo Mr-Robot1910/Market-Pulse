@@ -28,6 +28,11 @@ function buildCompanyQueryOptions(query = {}, currentUser = null) {
     filter.name = { $regex: pattern, $options: 'i' };
   }
 
+  if (query.domain && String(query.domain).trim()) {
+    const pattern = escapeRegex(String(query.domain).trim().toLowerCase());
+    filter.domain = { $regex: pattern, $options: 'i' };
+  }
+
   if (query.industry && String(query.industry).trim()) {
     const pattern = escapeRegex(String(query.industry).trim());
     filter.industry = { $regex: `^${pattern}$`, $options: 'i' };
@@ -184,6 +189,10 @@ async function createCompany(payload, createdBy = null) {
     createdBy: createdBy || payload.createdBy || null,
   });
 
+  if (typeof company?.populate === 'function') {
+    await company.populate('assignedTo', 'name email role');
+  }
+
   return company;
 }
 
@@ -216,6 +225,18 @@ async function updateCompany(id, payload) {
     }
   }
 
+  if (updates.domain) {
+    const duplicate = await Company.findOne({
+      domain: updates.domain,
+      _id: { $ne: id },
+    }).select('_id domain');
+    if (duplicate) {
+      throw new AppError(`Company with domain '${updates.domain}' already exists`, 409, [
+        { field: 'domain', message: 'domain already exists' },
+      ]);
+    }
+  }
+
   const company = await Company.findByIdAndUpdate(id, updates, {
     new: true,
     runValidators: true,
@@ -223,6 +244,10 @@ async function updateCompany(id, payload) {
 
   if (!company) {
     throw new AppError('Company not found', 404);
+  }
+
+  if (typeof company?.populate === 'function') {
+    await company.populate('assignedTo', 'name email role');
   }
 
   return company;
@@ -242,6 +267,10 @@ async function archiveCompany(id) {
 
   if (!company) {
     throw new AppError('Company not found', 404);
+  }
+
+  if (typeof company?.populate === 'function') {
+    await company.populate('assignedTo', 'name email role');
   }
 
   return company;
