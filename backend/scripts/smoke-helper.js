@@ -1,5 +1,5 @@
 const { connectDB, disconnectDB } = require('../config/db');
-const { User, Company, Contact, Lead, Notification } = require('../models');
+const { User, Company, Contact, Lead, Activity, Notification } = require('../models');
 const { ROLE_LIST } = require('../utils/constants');
 
 function isNetworkOrTlsError(err) {
@@ -111,6 +111,19 @@ async function main() {
       console.log(
         `count=${docs.length};hasAssigned=${hasAssigned};hasStatusChange=${hasStatusChange};retriesUsed=${totalRetries}`
       );
+    } else if (command === 'check-intent-notifications') {
+      const companyId = String(args[0] || '').trim();
+      if (!companyId) {
+        throw new Error('companyId is required');
+      }
+      const docs = await execOp(() =>
+        Notification.find({
+          relatedEntityType: 'Company',
+          relatedEntityId: companyId,
+          type: 'intent_spike',
+        }).select('type message userId')
+      );
+      console.log(`count=${docs.length};retriesUsed=${totalRetries}`);
     } else if (command === 'cleanup') {
       const emails = [];
       const companyIds = [];
@@ -140,6 +153,13 @@ async function main() {
         await execOp(() => Contact.deleteMany({ _id: { $in: contactIds } }));
       }
       if (companyIds.length > 0) {
+        await execOp(() =>
+          Notification.deleteMany({
+            relatedEntityType: 'Company',
+            relatedEntityId: { $in: companyIds },
+          })
+        );
+        await execOp(() => Activity.deleteMany({ companyId: { $in: companyIds } }));
         await execOp(() => Lead.deleteMany({ companyId: { $in: companyIds } }));
         await execOp(() => Contact.deleteMany({ companyId: { $in: companyIds } }));
         await execOp(() => Company.deleteMany({ _id: { $in: companyIds } }));

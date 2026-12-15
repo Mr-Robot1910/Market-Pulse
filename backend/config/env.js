@@ -43,6 +43,9 @@ const AUTH_RATE_LIMIT_MAX =
     ? parsedRateMax
     : AUTH_RATE_LIMIT.MAX_REQUESTS;
 
+const INTENT_RECENCY_DECAY_ENABLED =
+  String(process.env.INTENT_RECENCY_DECAY_ENABLED || 'false').toLowerCase() === 'true';
+
 if (!isProduction && !process.env.JWT_SECRET && NODE_ENV !== 'test') {
   console.warn('[env] JWT_SECRET is not set in backend/.env; using development fallback secret.');
 }
@@ -58,4 +61,5 @@ module.exports = {
   BCRYPT_SALT_ROUNDS,
   AUTH_RATE_LIMIT_WINDOW_MS,
   AUTH_RATE_LIMIT_MAX,
+  INTENT_RECENCY_DECAY_ENABLED,
 };

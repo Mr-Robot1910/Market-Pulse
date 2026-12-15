@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { EVENT_TYPES } = require('../utils/constants');
 
 const activitySchema = new mongoose.Schema(
   {
@@ -21,6 +22,10 @@ const activitySchema = new mongoose.Schema(
     eventType: {
       type: String,
       required: [true, 'Event type is required'],
+      enum: {
+        values: EVENT_TYPES,
+        message: 'Invalid activity event type',
+      },
       trim: true,
     },
     pageUrl: {

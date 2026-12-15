@@ -99,7 +99,7 @@ erDiagram
         string eventId UK "Unique idempotency key"
         ObjectId companyId FK
         ObjectId contactId FK "nullable"
-        string eventType "page_view | pricing_view | demo_request | brochure_download | etc."
+        string eventType "HOMEPAGE_VISIT | PRODUCT_VISIT | PRICING_VISIT | BROCHURE_DOWNLOAD | CONTACT_SUBMIT | REPEAT_VISIT"
         string pageUrl
         string sessionId
         object metadata "referrer, duration, utm, userAgent, etc."

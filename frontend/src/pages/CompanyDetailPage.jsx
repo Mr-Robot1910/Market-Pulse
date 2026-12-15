@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import {
+  getCompanyActivities,
+  recalculateCompanyIntent,
+} from '../api/activities.api';
 import { extractApiErrorMessage } from '../api/auth.api';
 import {
   archiveCompany,
@@ -8,20 +12,31 @@ import {
   updateCompany,
 } from '../api/companies.api';
 import { deleteContact, getContacts } from '../api/contacts.api';
+import LogActivityModal from '../components/activities/LogActivityModal';
 import { Badge, Button, Loader, Modal, useToast } from '../components/common';
 import CompanyFormModal from '../components/companies/CompanyFormModal';
 import ContactFormModal from '../components/contacts/ContactFormModal';
 import { getStoredUser } from '../utils/authStorage';
 import {
   COMPANY_STATUS_VARIANT,
+  EVENT_TYPES,
+  EVENT_TYPE_META,
   INTENT_BADGE_VARIANT,
+  canLogActivities,
+  canRecalculateIntent,
   canWriteCompanies,
   canWriteContacts,
+  formatDateTime,
   formatInrCurrency,
   formatShortDate,
 } from '../utils/formatters';
 
-const TABS = ['Contacts', 'Activity Timeline', 'Leads', 'Tasks', 'Campaigns'];
+const TABS = ['Activity Timeline', 'Contacts', 'Leads', 'Tasks', 'Campaigns'];
+
+function getDemoSiteOrigin() {
+  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  return apiUrl.replace(/\/api\/?$/, '');
+}
 
 export default function CompanyDetailPage() {
   const { id } = useParams();
@@ -29,13 +44,25 @@ export default function CompanyDetailPage() {
   const currentUser = getStoredUser();
   const canEditCompany = canWriteCompanies(currentUser?.role);
   const canEditContacts = canWriteContacts(currentUser?.role);
+  const canLog = canLogActivities(currentUser?.role);
+  const canRecalc = canRecalculateIntent(currentUser?.role);
 
-  const [activeTab, setActiveTab] = useState('Contacts');
+  const [activeTab, setActiveTab] = useState('Activity Timeline');
   const [company, setCompany] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [assignees, setAssignees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [activities, setActivities] = useState([]);
+  const [activityTotal, setActivityTotal] = useState(0);
+  const [activityPage, setActivityPage] = useState(1);
+  const [activityTotalPages, setActivityTotalPages] = useState(1);
+  const [activityTypeFilter, setActivityTypeFilter] = useState('');
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+
+  const [logActivityOpen, setLogActivityOpen] = useState(false);
+  const [recalculating, setRecalculating] = useState(false);
 
   const [editCompanyOpen, setEditCompanyOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
@@ -63,9 +90,30 @@ export default function CompanyDetailPage() {
     }
   }, [id]);
 
+  const loadActivities = useCallback(async () => {
+    setActivitiesLoading(true);
+    try {
+      const params = { page: activityPage, limit: 15 };
+      if (activityTypeFilter) params.eventType = activityTypeFilter;
+      const res = await getCompanyActivities(id, params);
+      const data = res.data?.data || {};
+      setActivities(data.activities || []);
+      setActivityTotal(data.total ?? 0);
+      setActivityTotalPages(Math.max(1, data.totalPages || 1));
+    } catch {
+      setActivities([]);
+    } finally {
+      setActivitiesLoading(false);
+    }
+  }, [id, activityPage, activityTypeFilter]);
+
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    loadActivities();
+  }, [loadActivities]);
 
   useEffect(() => {
     if (!canEditCompany) return undefined;
@@ -79,6 +127,24 @@ export default function CompanyDetailPage() {
       active = false;
     };
   }, [canEditCompany]);
+
+  const handleRecalculateIntent = async () => {
+    if (!company) return;
+    setRecalculating(true);
+    try {
+      const res = await recalculateCompanyIntent(company._id);
+      const result = res.data?.data;
+      showToast(
+        `Intent score recalculated: ${result?.intentScore ?? 0}/100 (${result?.intentLevel ?? 'Low'}).`,
+        'success'
+      );
+      await Promise.all([loadDetail(), loadActivities()]);
+    } catch (err) {
+      showToast(extractApiErrorMessage(err, 'Unable to recalculate intent score.'), 'error');
+    } finally {
+      setRecalculating(false);
+    }
+  };
 
   const handleArchiveToggle = async () => {
     if (!company) return;
@@ -141,10 +207,22 @@ export default function CompanyDetailPage() {
 
   const intentScore = Number(company.intentScore) || 0;
   const intentLevel = company.intentLevel || 'Low';
-  const breakdownEntries =
+  const breakdown =
     company.scoreBreakdown && typeof company.scoreBreakdown === 'object'
-      ? Object.entries(company.scoreBreakdown)
+      ? company.scoreBreakdown
+      : {};
+  const byEventTypeEntries =
+    breakdown.byEventType && typeof breakdown.byEventType === 'object'
+      ? Object.entries(breakdown.byEventType)
       : [];
+  const legacyEntries =
+    byEventTypeEntries.length === 0
+      ? Object.entries(breakdown).filter(([, val]) => typeof val === 'number')
+      : [];
+
+  const demoSiteUrl = `${getDemoSiteOrigin()}/demo-site/?domain=${encodeURIComponent(
+    company.domain || ''
+  )}`;
 
   return (
     <div>
@@ -200,10 +278,29 @@ export default function CompanyDetailPage() {
                   Visit Website ↗
                 </a>
               )}
+              {!company.isArchived && (
+                <a
+                  href={demoSiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-sky-700 hover:underline"
+                >
+                  Simulate on Demo Site ↗
+                </a>
+              )}
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canLog && !company.isArchived && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setLogActivityOpen(true)}
+              >
+                + Log Activity
+              </Button>
+            )}
             {canEditContacts && !company.isArchived && (
               <Button
                 variant="accent"
@@ -242,11 +339,23 @@ export default function CompanyDetailPage() {
       {/* Intent Score & Breakdown */}
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-900">Buying Intent Score</h2>
-            <Badge variant={INTENT_BADGE_VARIANT[intentLevel] || 'neutral'}>
-              {intentLevel} Intent
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant={INTENT_BADGE_VARIANT[intentLevel] || 'neutral'}>
+                {intentLevel} Intent
+              </Badge>
+              {canRecalc && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={recalculating}
+                  onClick={handleRecalculateIntent}
+                >
+                  Recalculate
+                </Button>
+              )}
+            </div>
           </div>
           <p className="mt-3 text-3xl font-bold text-slate-900">
             {intentScore} <span className="text-base font-normal text-slate-400">/ 100</span>
@@ -263,28 +372,72 @@ export default function CompanyDetailPage() {
               style={{ width: `${Math.min(100, Math.max(0, intentScore))}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            Automated website tracking & recency scoring engine connects in Stage 6.
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>
+              {breakdown.recencyDecayApplied ? '90-day recency decay • ' : 'Standard brief weights (cap 100) • '}
+              <strong>{breakdown.totalEvents ?? activityTotal}</strong> events (
+              <strong>{breakdown.recentEvents7d ?? 0}</strong> in last 7d)
+            </span>
+            <span>
+              {breakdown.lastActivityAt
+                ? `Last activity: ${formatDateTime(breakdown.lastActivityAt)}`
+                : 'No tracked events yet'}
+            </span>
+          </div>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">Score Breakdown</h2>
-          {breakdownEntries.length > 0 ? (
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900">Score Breakdown</h2>
+            {typeof breakdown.rawScore === 'number' && breakdown.rawScore > 100 && (
+              <span className="text-xs text-slate-500">
+                Raw {breakdown.rawScore} pts (capped at 100)
+              </span>
+            )}
+          </div>
+          {byEventTypeEntries.length > 0 ? (
+            <ul className="mt-3 space-y-2 text-xs text-slate-700">
+              {byEventTypeEntries.map(([key, info]) => {
+                const meta = EVENT_TYPE_META[key] || { label: key.replace(/_/g, ' '), badge: 'neutral' };
+                return (
+                  <li
+                    key={key}
+                    className="flex items-center justify-between border-b border-slate-100 pb-1.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Badge variant={meta.badge} size="sm">
+                        {meta.label}
+                      </Badge>
+                      <span className="text-slate-500">×{info.count}</span>
+                    </div>
+                    <span className="font-semibold text-slate-900">
+                      +{info.weightedPoints} pts
+                      {info.basePoints !== info.weightedPoints && (
+                        <span className="ml-1 font-normal text-slate-400">
+                          (base {info.basePoints})
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : legacyEntries.length > 0 ? (
             <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
-              {breakdownEntries.map(([key, val]) => (
-                <li key={key} className="flex items-center justify-between border-b border-slate-100 pb-1">
+              {legacyEntries.map(([key, val]) => (
+                <li
+                  key={key}
+                  className="flex items-center justify-between border-b border-slate-100 pb-1"
+                >
                   <span className="capitalize">{key.replace(/_/g, ' ')}</span>
-                  <span className="font-semibold text-slate-900">
-                    {typeof val === 'object' ? JSON.stringify(val) : `+${val} pts`}
-                  </span>
+                  <span className="font-semibold text-slate-900">+{val} pts</span>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="mt-3 text-xs text-slate-500">
-              No tracked activity events yet. Itemized points (pricing views, demo requests,
-              brochure downloads) will appear here once Stage 6 tracking is active.
+              No tracked activity events yet. Log an activity above or visit the Demo Site to see
+              itemized points (pricing views, demo requests, brochure downloads) here.
             </p>
           )}
         </div>
@@ -294,7 +447,9 @@ export default function CompanyDetailPage() {
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap gap-1 border-b border-slate-200 px-4 pt-3">
           {TABS.map((tab) => {
-            const label = tab === 'Contacts' ? `Contacts (${contacts.length})` : tab;
+            let label = tab;
+            if (tab === 'Contacts') label = `Contacts (${contacts.length})`;
+            if (tab === 'Activity Timeline') label = `Activity Timeline (${activityTotal})`;
             return (
               <button
                 key={tab}
@@ -312,7 +467,151 @@ export default function CompanyDetailPage() {
           })}
         </div>
 
-        {activeTab === 'Contacts' ? (
+        {activeTab === 'Activity Timeline' ? (
+          <div className="p-5">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Website &amp; Sales Activity Timeline</h3>
+                <p className="text-xs text-slate-500">
+                  Deduplicated events tracked via <code>eventId</code> for {company.name}.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Filter activities by event type"
+                  value={activityTypeFilter}
+                  onChange={(e) => {
+                    setActivityTypeFilter(e.target.value);
+                    setActivityPage(1);
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="">All Event Types</option>
+                  {EVENT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {EVENT_TYPE_META[t]?.label || t}
+                    </option>
+                  ))}
+                </select>
+                {canLog && !company.isArchived && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => setLogActivityOpen(true)}
+                  >
+                    + Log Activity
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {activitiesLoading ? (
+              <div className="py-10">
+                <Loader label="Loading activity timeline..." />
+              </div>
+            ) : activities.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
+                No tracked activities for {company.name} yet. Click{' '}
+                <strong>+ Log Activity</strong> or open the{' '}
+                <a
+                  href={demoSiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-amber-700 hover:underline"
+                >
+                  Demo Site
+                </a>{' '}
+                to simulate visitor intent.
+              </div>
+            ) : (
+              <>
+                <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  {activities.map((act) => {
+                    const meta = EVENT_TYPE_META[act.eventType] || {
+                      label: act.eventType,
+                      badge: 'neutral',
+                    };
+                    return (
+                      <div
+                        key={act._id}
+                        className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={meta.badge} size="sm">
+                              {meta.label}
+                            </Badge>
+                            <span className="text-xs font-semibold text-emerald-700">
+                              +{act.points} pts
+                            </span>
+                            {act.pageUrl && (
+                              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">
+                                {act.pageUrl}
+                              </code>
+                            )}
+                          </div>
+                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                            {act.contactId && (
+                              <span>
+                                Contact:{' '}
+                                <strong className="text-slate-700">
+                                  {act.contactId.firstName} {act.contactId.lastName}
+                                </strong>{' '}
+                                ({act.contactId.email})
+                              </span>
+                            )}
+                            {act.sessionId && <span>Session: {act.sessionId}</span>}
+                            {act.metadata?.note && (
+                              <span className="text-slate-600">Note: {act.metadata.note}</span>
+                            )}
+                            {act.metadata?.source && (
+                              <span>Source: {act.metadata.source}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right text-xs text-slate-500">
+                          <p className="font-medium text-slate-700">
+                            {formatDateTime(act.occurredAt)}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            {act.eventId}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activityTotalPages > 1 && (
+                  <div className="mt-4 flex items-center justify-between text-xs text-slate-600">
+                    <span>
+                      Page {activityPage} of {activityTotalPages} ({activityTotal} total)
+                    </span>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={activityPage <= 1}
+                        onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
+                      >
+                        Prev
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={activityPage >= activityTotalPages}
+                        onClick={() => setActivityPage((p) => p + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        ) : activeTab === 'Contacts' ? (
           <div className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
@@ -406,11 +705,22 @@ export default function CompanyDetailPage() {
           </div>
         ) : (
           <div className="p-6 text-sm text-slate-500">
-            <strong>{activeTab}</strong> for <strong>{company.name}</strong> connects in{' '}
-            {activeTab === 'Activity Timeline' ? 'Stage 6' : 'Stage 7'}.
+            <strong>{activeTab}</strong> for <strong>{company.name}</strong> connects in Stage 7.
           </div>
         )}
       </div>
+
+      <LogActivityModal
+        isOpen={logActivityOpen}
+        onClose={() => setLogActivityOpen(false)}
+        company={company}
+        contacts={contacts}
+        onLogged={() => {
+          setActivityPage(1);
+          loadDetail();
+          loadActivities();
+        }}
+      />
 
       <CompanyFormModal
         isOpen={editCompanyOpen}

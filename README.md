@@ -16,7 +16,7 @@ Selling enterprise ERP software to jewellery businesses—such as multi-branch r
 
 - **Role-Based Access Control (RBAC)**: JWT authentication with four distinct roles—`Admin`, `SalesManager`, `SalesRep`, and `MarketingManager`.
 - **Target Account Directory (`Companies` & `Contacts`)**: Track jewellery businesses (`Prospect`, `Customer`, `Inactive`), company sizes, assigned owners, soft archiving (`isArchived`), and decision-maker contacts.
-- **Website Activity Tracking & Buying-Intent Engine**: Ingest deduplicated tracking events (`eventId`) from the vendor website (and a simulated `demo-site/` in Stage 6), computing `intentScore` (0–100), `intentLevel` (`Low`, `Medium`, `High`), and `scoreBreakdown`.
+- **Website Activity Tracking & Buying-Intent Engine**: Ingest deduplicated tracking events (`eventId`, returning `200 "duplicate ignored"` on repeats) via `POST /api/activities` from the vendor website (and simulated `demo-site/`), computing `intentScore` (0–100), `intentLevel` (`Low` 0–39, `Medium` 40–69, `High` 70–100), and `scoreBreakdown`.
 - **Lead Pipeline Management**: Track qualified opportunities with `estimatedValue`, `expectedCloseDate`, `followUpDate`, and timestamped collaboration `notes`.
 - **Account-Based Campaigns**: Run targeted campaigns with `minIntentScore` thresholds and track per-account engagement via `CampaignAccounts`.
 - **Task Management**: Assign and track follow-ups (`Pending`, `In Progress`, `Completed`, `Overdue`) linked to either a company or a lead.
@@ -55,7 +55,7 @@ MarketPulse/
 │       ├── hooks/        # Custom React hooks
 │       ├── pages/        # 13 application pages
 │       └── utils/        # Formatters and UI helpers
-├── demo-site/            # Simulated jewellery ERP marketing site (built in Stage 6)
+├── demo-site/            # Simulated jewellery ERP marketing site (SuvarnaERP tracker)
 ├── docs/                 # Architecture & learning documentation
 │   ├── ER-diagram.md     # MongoDB collection schema & Mermaid ER diagram
 │   ├── wireframes.md     # Page-by-page UI wireframes & role matrix
@@ -95,6 +95,13 @@ MarketPulse/
 
 ---
 
+## Stage 11 Security Hardening Checklist
+
+- [ ] **Per-company tracking key on `POST /api/activities`**: Require and verify a per-company `trackingKey` (e.g., `Company.trackingKey` matched against `x-tracking-key` header / payload) on public activity ingestion. Not yet enforced in Stage 6 so domain-based `demo-site/` tracking works cleanly during development.
+- [ ] **Production CORS & environment secrets**: Restrict `CLIENT_URL` and `DEMO_SITE_URL` to deployed HTTPS origins and enforce strong `JWT_SECRET` rotation.
+
+---
+
 ## Documentation Index
 
 - [Entity-Relationship Diagram](docs/ER-diagram.md)
@@ -104,3 +111,4 @@ MarketPulse/
 - [Milestone 3 Learning Guide](docs/learning/milestone-3.md)
 - [Milestone 4 Learning Guide](docs/learning/milestone-4.md)
 - [Milestone 5 Learning Guide](docs/learning/milestone-5.md)
+- [Milestone 6 Learning Guide](docs/learning/milestone-6.md)

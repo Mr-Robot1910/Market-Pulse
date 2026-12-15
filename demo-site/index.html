@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuvarnaERP — Cloud ERP for Jewellery Retail, Bullion &amp; Manufacturing</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- MarketPulse Visitor Context & Simulator Bar -->
+    <div class="tracker-bar">
+      <div class="container tracker-bar-inner">
+        <div class="tracker-brand">
+          <span class="pulse-dot"></span>
+          <strong>MarketPulse Demo Tracker</strong>
+          <span class="muted">Simulating B2B visitor activity on SuvarnaERP</span>
+        </div>
+
+        <form id="identity-form" class="tracker-controls">
+          <label class="field-inline">
+            <span>Company Domain</span>
+            <input
+              id="visitor-domain"
+              type="text"
+              placeholder="e.g. zaverijewels.in"
+              autocomplete="off"
+            />
+          </label>
+          <label class="field-inline">
+            <span>Work Email (optional)</span>
+            <input
+              id="visitor-email"
+              type="email"
+              placeholder="rajesh@zaverijewels.in"
+              autocomplete="off"
+            />
+          </label>
+          <label class="field-inline">
+            <span>API URL</span>
+            <input id="api-url" type="url" />
+          </label>
+          <button type="submit" class="btn btn-amber btn-sm">Apply Visitor</button>
+          <button type="button" id="new-session-btn" class="btn btn-ghost btn-sm">
+            New Session
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Main Marketing Site Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="logo">
+          <span class="logo-mark">S</span>
+          <div>
+            <span class="logo-title">SuvarnaERP</span>
+            <span class="logo-sub">Jewellery Enterprise Suite</span>
+          </div>
+        </div>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <button type="button" class="nav-btn" data-track="homepage" data-url="/">
+            Overview
+          </button>
+          <button
+            type="button"
+            class="nav-btn"
+            data-track="product"
+            data-url="/features/multi-store-pos"
+          >
+            POS &amp; Karatage
+          </button>
+          <button type="button" class="nav-btn" data-track="pricing" data-url="/pricing">
+            Pricing
+          </button>
+          <button
+            type="button"
+            class="nav-btn"
+            data-track="brochure"
+            data-url="/resources/gst-hallmarking-brochure"
+          >
+            GST Brochure
+          </button>
+          <button type="button" class="nav-btn" data-track="repeat" data-url="/returning-visit">
+            Return Visit
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">Built for Multi-Branch Jewellers &amp; Bullion Houses</span>
+          <h1>Unify RFID Inventory, Karigar Job-Work &amp; BIS Hallmarking in One Cloud ERP</h1>
+          <p>
+            Every click on this simulated vendor site fires a deduplicated <code>eventId</code> to
+            MarketPulse&rsquo;s <code>POST /api/activities</code> endpoint, updating the matching
+            account&rsquo;s buying-intent score and triggering sales alerts in real time.
+          </p>
+          <div class="hero-actions">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-track="pricing"
+              data-url="/pricing"
+            >
+              View Enterprise Pricing (+20 pts)
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline"
+              data-track="brochure"
+              data-url="/resources/gst-hallmarking-brochure"
+            >
+              Download GST &amp; HUID Brochure (+15 pts)
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-score-card">
+          <div class="score-header">
+            <span class="muted">Live Account Intent Readout</span>
+            <span id="live-intent-badge" class="badge badge-neutral">Waiting for event</span>
+          </div>
+          <div class="score-value">
+            <span id="live-intent-score">&mdash;</span>
+            <span class="score-denom">/ 100</span>
+          </div>
+          <p id="live-company-name" class="score-company">
+            Enter a registered MarketPulse company domain above and click any module.
+          </p>
+          <div class="session-meta">
+            <span>Session: <code id="session-id-display"></code></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tracked Module Cards -->
+      <section class="grid-cards">
+        <article class="card">
+          <span class="tag">Homepage Visit &bull; +5 pts</span>
+          <h3>Jewellery ERP Overview</h3>
+          <p>
+            Explore how multi-showroom jewellers centralize billing, hallmark tracking, and real-time
+            metal valuation across branches.
+          </p>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-track="homepage"
+            data-url="/"
+          >
+            Visit Overview (+5 pts)
+          </button>
+        </article>
+
+        <article class="card">
+          <span class="tag">Product Visit &bull; +10 pts</span>
+          <h3>Multi-Store RFID POS &amp; Bullion Ledger</h3>
+          <p>
+            Sub-second barcode/RFID stock verification across showrooms with fine gold purity
+            (24K/22K/18K) and karigar job-work tracking.
+          </p>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-track="product"
+            data-url="/features/multi-store-pos"
+          >
+            Explore Product Suite (+10 pts)
+          </button>
+        </article>
+
+        <article class="card">
+          <span class="tag">Pricing Visit &bull; +20 pts</span>
+          <h3>Enterprise Showroom Licensing</h3>
+          <p>
+            Compare per-branch cloud subscriptions, HUID compliance add-ons, and Tally/SAP data
+            migration packages.
+          </p>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-track="pricing"
+            data-url="/pricing"
+          >
+            Inspect Pricing (+20 pts)
+          </button>
+        </article>
+
+        <article class="card">
+          <span class="tag">Repeat Visit &bull; +10 pts</span>
+          <h3>Returning Account Research Session</h3>
+          <p>
+            Simulate a returning stakeholder revisiting SuvarnaERP modules to evaluate rollout
+            timelines and security architecture.
+          </p>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-track="repeat"
+            data-url="/returning-visit"
+          >
+            Log Repeat Visit (+10 pts)
+          </button>
+        </article>
+      </section>
+
+      <!-- Contact / Demo Request Form -->
+      <section class="demo-section">
+        <div class="demo-info">
+          <span class="tag tag-hot">Contact / Demo Submit &bull; +30 pts (High-Intent Signal)</span>
+          <h2>Book a Live Jewellery ERP Walkthrough</h2>
+          <p>
+            Submitting this form sends a high-weight <code>CONTACT_SUBMIT</code> event. If the
+            visitor email matches a Contact in MarketPulse, the activity automatically links to
+            that decision-maker.
+          </p>
+        </div>
+
+        <form id="demo-request-form" class="demo-form">
+          <div class="form-row">
+            <label>
+              Full Name
+              <input id="demo-name" type="text" placeholder="Rajesh Zaveri" required />
+            </label>
+            <label>
+              Work Email
+              <input
+                id="demo-email"
+                type="email"
+                placeholder="rajesh@zaverijewels.in"
+                required
+              />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              Showrooms / Branches
+              <select id="demo-branches">
+                <option value="1-3">1-3 Showrooms</option>
+                <option value="4-10" selected>4-10 Showrooms</option>
+                <option value="11+">11+ Showrooms / Manufacturing</option>
+              </select>
+            </label>
+            <label>
+              Primary Interest
+              <select id="demo-focus">
+                <option value="Multi-Store POS & RFID">Multi-Store POS &amp; RFID</option>
+                <option value="GST & BIS Hallmarking">GST &amp; BIS Hallmarking</option>
+                <option value="Bullion & Karigar Accounting">Bullion &amp; Karigar Accounting</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-amber">Submit Demo Inquiry (+30 pts)</button>
+        </form>
+      </section>
+
+      <!-- Live Telemetry Log -->
+      <section class="telemetry-panel">
+        <div class="telemetry-header">
+          <div>
+            <h3>Activity Telemetry &amp; Idempotency Console</h3>
+            <p class="muted">
+              Inspect every tracking payload sent to MarketPulse and replay the last
+              <code>eventId</code> to verify <code>200 duplicate ignored</code> protection.
+            </p>
+          </div>
+          <div class="telemetry-actions">
+            <button type="button" id="replay-btn" class="btn btn-outline btn-sm" disabled>
+              Replay Last eventId (Test Idempotency)
+            </button>
+            <button type="button" id="clear-log-btn" class="btn btn-ghost btn-sm">Clear Log</button>
+          </div>
+        </div>
+        <div id="telemetry-log" class="telemetry-log">
+          <div class="telemetry-empty">
+            No events sent yet. Click any action above to track an activity.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="./tracker.js"></script>
+  </body>
+</html>

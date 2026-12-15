@@ -45,14 +45,29 @@ const LEAD_STATUS_TRANSITIONS = Object.freeze({
 });
 
 const EVENT_TYPES = Object.freeze([
-  'page_view',
-  'feature_view',
-  'case_study_view',
-  'brochure_download',
-  'pricing_view',
-  'demo_request',
-  'contact_click',
+  'HOMEPAGE_VISIT',
+  'PRODUCT_VISIT',
+  'PRICING_VISIT',
+  'BROCHURE_DOWNLOAD',
+  'CONTACT_SUBMIT',
+  'REPEAT_VISIT',
 ]);
+
+const EVENT_WEIGHTS = Object.freeze({
+  HOMEPAGE_VISIT: 5,
+  PRODUCT_VISIT: 10,
+  PRICING_VISIT: 20,
+  BROCHURE_DOWNLOAD: 15,
+  CONTACT_SUBMIT: 30,
+  REPEAT_VISIT: 10,
+});
+
+const INTENT_LOOKBACK_DAYS = 90;
+
+const TRACKING_RATE_LIMIT = Object.freeze({
+  WINDOW_MS: 60 * 1000, // 1 minute
+  MAX_REQUESTS: 120,
+});
 
 const CAMPAIGN_CHANNELS = Object.freeze([
   'Email',
@@ -106,6 +121,9 @@ module.exports = {
   LEAD_STATUSES,
   LEAD_STATUS_TRANSITIONS,
   EVENT_TYPES,
+  EVENT_WEIGHTS,
+  INTENT_LOOKBACK_DAYS,
+  TRACKING_RATE_LIMIT,
   CAMPAIGN_CHANNELS,
   CAMPAIGN_STATUSES,
   CAMPAIGN_ACCOUNT_STATUSES,
