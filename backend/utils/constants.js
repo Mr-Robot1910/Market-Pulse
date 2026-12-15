@@ -1,0 +1,97 @@
+const ROLES = Object.freeze({
+  ADMIN: 'Admin',
+  SALES_MANAGER: 'SalesManager',
+  SALES_REP: 'SalesRep',
+  MARKETING_MANAGER: 'MarketingManager',
+});
+
+const ROLE_LIST = Object.freeze(Object.values(ROLES));
+
+const COMPANY_SIZES = Object.freeze(['1-10', '11-50', '51-200', '201-500', '500+']);
+
+const COMPANY_STATUSES = Object.freeze(['Prospect', 'Customer', 'Inactive']);
+
+const INTENT_LEVELS = Object.freeze({
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+});
+
+const INTENT_LEVEL_LIST = Object.freeze(Object.values(INTENT_LEVELS));
+
+const INTENT_THRESHOLDS = Object.freeze({
+  MEDIUM_MIN: 40,
+  HIGH_MIN: 70,
+});
+
+const LEAD_STATUSES = Object.freeze([
+  'New',
+  'Contacted',
+  'Qualified',
+  'Proposal',
+  'Negotiation',
+  'Won',
+  'Lost',
+]);
+
+const EVENT_TYPES = Object.freeze([
+  'page_view',
+  'feature_view',
+  'case_study_view',
+  'brochure_download',
+  'pricing_view',
+  'demo_request',
+  'contact_click',
+]);
+
+const CAMPAIGN_CHANNELS = Object.freeze([
+  'Email',
+  'LinkedIn',
+  'Webinar',
+  'Retargeting',
+  'Direct',
+]);
+
+const CAMPAIGN_STATUSES = Object.freeze(['Draft', 'Active', 'Paused', 'Completed']);
+
+const CAMPAIGN_ACCOUNT_STATUSES = Object.freeze([
+  'Targeted',
+  'Engaged',
+  'Converted',
+  'OptedOut',
+]);
+
+const TASK_PRIORITIES = Object.freeze(['Low', 'Medium', 'High']);
+
+const TASK_STATUSES = Object.freeze([
+  'Pending',
+  'In Progress',
+  'Completed',
+  'Overdue',
+]);
+
+const NOTIFICATION_TYPES = Object.freeze([
+  'intent_spike',
+  'lead_assigned',
+  'task_due',
+  'campaign_update',
+  'system',
+]);
+
+module.exports = {
+  ROLES,
+  ROLE_LIST,
+  COMPANY_SIZES,
+  COMPANY_STATUSES,
+  INTENT_LEVELS,
+  INTENT_LEVEL_LIST,
+  INTENT_THRESHOLDS,
+  LEAD_STATUSES,
+  EVENT_TYPES,
+  CAMPAIGN_CHANNELS,
+  CAMPAIGN_STATUSES,
+  CAMPAIGN_ACCOUNT_STATUSES,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+  NOTIFICATION_TYPES,
+};

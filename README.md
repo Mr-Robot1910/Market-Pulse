@@ -74,17 +74,24 @@ MarketPulse/
 - npm
 - MongoDB (running locally for development; MongoDB Atlas URI for Stage 11 deployment)
 
-### Planned Steps
+### Setup Steps
 1. Install frontend dependencies and start the Vite development server:
    ```bash
-   # Coming in Stage 2 (Frontend Shell)
+   cd frontend
+   cp .env.example .env
+   npm install
+   npm run dev
    ```
-2. Configure `backend/.env` from `backend/.env.example` (`PORT`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`).
-3. Install backend dependencies and start the Express API server:
+2. Configure `backend/.env` from `backend/.env.example` (`PORT`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`).
+3. Install backend dependencies, run foundation tests, and start the Express API server:
    ```bash
-   # Coming in Stage 3 (Backend)
+   cd backend
+   cp .env.example .env
+   npm install
+   npm test
+   npm run dev
    ```
-4. Configure `frontend/.env` from `frontend/.env.example` (`VITE_API_URL`, `VITE_SOCKET_URL`) and connect authentication in Stage 4.
+4. Wire live authentication and frontend API integration in Stage 4.
 
 ---
 
@@ -93,3 +100,5 @@ MarketPulse/
 - [Entity-Relationship Diagram](docs/ER-diagram.md)
 - [UI Wireframes & Role Matrix](docs/wireframes.md)
 - [Milestone 1 Learning Guide](docs/learning/milestone-1.md)
+- [Milestone 2 Learning Guide](docs/learning/milestone-2.md)
+- [Milestone 3 Learning Guide](docs/learning/milestone-3.md)
