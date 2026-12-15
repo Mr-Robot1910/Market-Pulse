@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { extractApiErrorMessage, registerUser } from '../api/auth.api';
 import { Button, useToast } from '../components/common';
 import { getToken, setStoredUser, setToken } from '../utils/authStorage';
 
@@ -14,6 +15,8 @@ export default function RegisterPage() {
     password: '',
     confirmPassword: '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   if (getToken()) {
     return <Navigate to="/dashboard" replace />;
@@ -21,28 +24,56 @@ export default function RegisterPage() {
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
+    if (errorMessage) setErrorMessage('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.password) {
-      showToast('Name, email, and password are required.', 'warning');
+    const trimmedName = form.name.trim();
+    const trimmedEmail = form.email.trim();
+    const trimmedPhone = form.phone.trim();
+
+    if (!trimmedName || !trimmedEmail || !form.password) {
+      setErrorMessage('Name, email, and password are required.');
+      return;
+    }
+    if (form.password.length < 8) {
+      setErrorMessage('Password must be at least 8 characters long.');
       return;
     }
     if (form.password !== form.confirmPassword) {
-      showToast('Passwords do not match.', 'error');
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
-    // STAGE 2 MOCK TOKEN: replaced by real POST /api/auth/register in Stage 4
-    setToken('stage2-preview-token');
-    setStoredUser({
-      name: form.name.trim(),
-      email: form.email.trim(),
-      role: 'SalesRep (Stage 2 Preview)',
-    });
-    showToast('Stage 2 preview account created locally. Real registration comes in Stage 4.', 'success');
-    navigate('/dashboard', { replace: true });
+    setErrorMessage('');
+    setIsSubmitting(true);
+
+    try {
+      const response = await registerUser({
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: trimmedPhone,
+        password: form.password,
+      });
+
+      const { token, user } = response.data?.data || {};
+      if (!token || !user) {
+        setErrorMessage('Unexpected server response during registration.');
+        return;
+      }
+
+      setToken(token);
+      setStoredUser(user);
+      showToast('Account created successfully.', 'success');
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setErrorMessage(
+        extractApiErrorMessage(err, 'Unable to create account. Please verify your details.')
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -53,10 +84,17 @@ export default function RegisterPage() {
             MP
           </div>
           <h1 className="text-2xl font-bold text-slate-900">Create MarketPulse Account</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Registration form shell (POST /api/auth/register in Stage 4)
-          </p>
+          <p className="mt-1 text-sm text-slate-500">Join your Jewellery ERP sales workspace</p>
         </div>
+
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+          >
+            {errorMessage}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
@@ -66,6 +104,7 @@ export default function RegisterPage() {
             <input
               id="reg-name"
               type="text"
+              autoComplete="name"
               value={form.name}
               onChange={handleChange('name')}
               placeholder="Priya Sharma"
@@ -80,6 +119,7 @@ export default function RegisterPage() {
             <input
               id="reg-email"
               type="email"
+              autoComplete="email"
               value={form.email}
               onChange={handleChange('email')}
               placeholder="priya@marketpulse.in"
@@ -94,6 +134,7 @@ export default function RegisterPage() {
             <input
               id="reg-phone"
               type="tel"
+              autoComplete="tel"
               value={form.phone}
               onChange={handleChange('phone')}
               placeholder="+91 98XXXXXXXX"
@@ -108,6 +149,7 @@ export default function RegisterPage() {
             <input
               id="reg-password"
               type="password"
+              autoComplete="new-password"
               value={form.password}
               onChange={handleChange('password')}
               placeholder="Minimum 8 characters"
@@ -122,6 +164,7 @@ export default function RegisterPage() {
             <input
               id="reg-confirm"
               type="password"
+              autoComplete="new-password"
               value={form.confirmPassword}
               onChange={handleChange('confirmPassword')}
               placeholder="Re-enter password"
@@ -129,8 +172,8 @@ export default function RegisterPage() {
             />
           </div>
 
-          <Button type="submit" variant="primary" className="mt-2 w-full">
-            Create Account
+          <Button type="submit" variant="primary" className="mt-2 w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Creating Account...' : 'Create Account'}
           </Button>
         </form>
 

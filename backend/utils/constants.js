@@ -78,6 +78,13 @@ const NOTIFICATION_TYPES = Object.freeze([
   'system',
 ]);
 
+const DEFAULT_BCRYPT_SALT_ROUNDS = 10;
+
+const AUTH_RATE_LIMIT = Object.freeze({
+  WINDOW_MS: 15 * 60 * 1000, // 15 minutes
+  MAX_REQUESTS: 10,
+});
+
 module.exports = {
   ROLES,
   ROLE_LIST,
@@ -94,4 +101,6 @@ module.exports = {
   TASK_PRIORITIES,
   TASK_STATUSES,
   NOTIFICATION_TYPES,
+  DEFAULT_BCRYPT_SALT_ROUNDS,
+  AUTH_RATE_LIMIT,
 };

@@ -6,7 +6,7 @@ const { sendSuccess } = require('../utils/apiResponse');
  * GET /api/companies
  */
 const listCompanies = asyncHandler(async (req, res) => {
-  const result = await companyService.listCompanies(req.query);
+  const result = await companyService.listCompanies(req.query, req.user);
   return sendSuccess(res, {
     statusCode: 200,
     data: result,
@@ -18,7 +18,7 @@ const listCompanies = asyncHandler(async (req, res) => {
  * GET /api/companies/:id
  */
 const getCompanyById = asyncHandler(async (req, res) => {
-  const company = await companyService.getCompanyById(req.params.id);
+  const company = await companyService.getCompanyById(req.params.id, req.user);
   return sendSuccess(res, {
     statusCode: 200,
     data: company,

@@ -1,33 +1,21 @@
-const mongoose = require('mongoose');
 const { Company } = require('../models');
 const AppError = require('../utils/AppError');
+const { ROLES } = require('../utils/constants');
+const { assertDatabaseReady, escapeRegex } = require('../utils/queryHelpers');
 
 const ALLOWED_SORT_FIELDS = new Set(['intentScore', 'annualRevenue', 'createdAt']);
 
 /**
- * Fail fast with 503 if MongoDB is not currently connected (readyState !== 1).
- */
-function assertDatabaseReady() {
-  if (mongoose.connection.readyState !== 1) {
-    throw new AppError('Database unavailable, try again', 503);
-  }
-}
-
-/**
- * Escape special regular-expression characters in user-supplied search strings.
- * @param {string} value
- * @returns {string}
- */
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
  * Build MongoDB filter, sort, and pagination options from query parameters.
  * @param {object} query
+ * @param {object|null} [currentUser]
  */
-function buildCompanyQueryOptions(query = {}) {
+function buildCompanyQueryOptions(query = {}, currentUser = null) {
   const filter = {};
+
+  if (currentUser && currentUser.role === ROLES.SALES_REP) {
+    filter.assignedTo = currentUser._id;
+  }
 
   if (query.isArchived === 'true' || query.isArchived === true) {
     filter.isArchived = true;
@@ -99,11 +87,12 @@ function buildCompanyQueryOptions(query = {}) {
 /**
  * List companies with search, filtering, sorting, and pagination.
  * @param {object} query
+ * @param {object|null} [currentUser]
  * @returns {Promise<{companies: Array, total: number, page: number, limit: number, totalPages: number}>}
  */
-async function listCompanies(query = {}) {
+async function listCompanies(query = {}, currentUser = null) {
   assertDatabaseReady();
-  const { filter, sort, page, limit, skip } = buildCompanyQueryOptions(query);
+  const { filter, sort, page, limit, skip } = buildCompanyQueryOptions(query, currentUser);
 
   const [companies, total] = await Promise.all([
     Company.find(filter)
@@ -127,9 +116,11 @@ async function listCompanies(query = {}) {
 
 /**
  * Fetch a single company by ID.
+ * SalesRep users may only view companies assigned to them.
  * @param {string} id
+ * @param {object|null} [currentUser]
  */
-async function getCompanyById(id) {
+async function getCompanyById(id, currentUser = null) {
   assertDatabaseReady();
   const company = await Company.findById(id)
     .populate('assignedTo', 'name email role')
@@ -137,6 +128,18 @@ async function getCompanyById(id) {
 
   if (!company) {
     throw new AppError('Company not found', 404);
+  }
+
+  if (currentUser && currentUser.role === ROLES.SALES_REP) {
+    const assignedId = company.assignedTo?._id
+      ? company.assignedTo._id.toString()
+      : company.assignedTo
+        ? company.assignedTo.toString()
+        : null;
+
+    if (!assignedId || assignedId !== currentUser._id.toString()) {
+      throw new AppError('Forbidden: you can only view companies assigned to you.', 403);
+    }
   }
 
   return company;

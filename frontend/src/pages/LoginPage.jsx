@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { extractApiErrorMessage, loginUser } from '../api/auth.api';
 import { Button, useToast } from '../components/common';
 import { getToken, setStoredUser, setToken } from '../utils/authStorage';
 
@@ -11,6 +12,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   if (getToken()) {
     return <Navigate to="/dashboard" replace />;
@@ -18,25 +21,39 @@ export default function LoginPage() {
 
   const destination = location.state?.from?.pathname || '/dashboard';
 
-  const enterShellPreview = (previewEmail) => {
-    // STAGE 2 MOCK TOKEN: replaced by real POST /api/auth/login JWT in Stage 4
-    setToken('stage2-preview-token');
-    setStoredUser({
-      name: 'Stage 2 Preview',
-      email: previewEmail || 'preview@marketpulse.local',
-      role: 'Shell Mode',
-    });
-    showToast('Entered Stage 2 shell preview (mock token). Real JWT auth comes in Stage 4.', 'info');
-    navigate(destination, { replace: true });
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      showToast('Please enter email and password (or use Preview Shell below).', 'warning');
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail || !password) {
+      setErrorMessage('Please enter both email and password.');
       return;
     }
-    enterShellPreview(email.trim());
+
+    setErrorMessage('');
+    setIsSubmitting(true);
+
+    try {
+      const response = await loginUser({
+        email: trimmedEmail,
+        password,
+      });
+
+      const { token, user } = response.data?.data || {};
+      if (!token || !user) {
+        setErrorMessage('Unexpected server response during sign in.');
+        return;
+      }
+
+      setToken(token);
+      setStoredUser(user);
+      showToast('Signed in successfully.', 'success');
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setErrorMessage(extractApiErrorMessage(err, 'Invalid email or password.'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -50,10 +67,14 @@ export default function LoginPage() {
           <p className="mt-1 text-sm text-slate-500">Jewellery ERP Sales Intelligence</p>
         </div>
 
-        <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-          <strong>Stage 2 Placeholder:</strong> Backend JWT authentication is wired in Stage 4.
-          Submitting or clicking Preview sets a local mock token so you can inspect the App Shell.
-        </div>
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
+          >
+            {errorMessage}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -63,8 +84,12 @@ export default function LoginPage() {
             <input
               id="login-email"
               type="email"
+              autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorMessage) setErrorMessage('');
+              }}
               placeholder="priya@marketpulse.in"
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
             />
@@ -78,8 +103,12 @@ export default function LoginPage() {
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
                 placeholder="Enter password"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 pr-16 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
               />
@@ -93,21 +122,10 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <Button type="submit" variant="primary" className="w-full">
-            Sign In
+          <Button type="submit" variant="primary" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing In...' : 'Sign In'}
           </Button>
         </form>
-
-        <div className="mt-3">
-          <Button
-            type="button"
-            variant="accent"
-            className="w-full"
-            onClick={() => enterShellPreview('preview@marketpulse.local')}
-          >
-            Preview App Shell (Stage 2 Mock Token)
-          </Button>
-        </div>
 
         <p className="mt-6 text-center text-sm text-slate-600">
           New to the team?{' '}

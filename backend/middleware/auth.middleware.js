@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const env = require('../config/env');
 const { User } = require('../models');
 const AppError = require('../utils/AppError');
@@ -29,7 +30,7 @@ const verifyJWT = asyncHandler(async (req, _res, next) => {
   }
 
   const userId = decoded.id || decoded.sub;
-  if (!userId) {
+  if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
     return next(new AppError('Invalid token payload.', 401));
   }
 

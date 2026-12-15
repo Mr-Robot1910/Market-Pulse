@@ -1,9 +1,11 @@
 const express = require('express');
 const { body, query } = require('express-validator');
 const companyController = require('../controllers/company.controller');
+const { verifyJWT, authorizeRoles } = require('../middleware/auth.middleware');
 const validateObjectId = require('../middleware/validateObjectId.middleware');
 const validateRequest = require('../middleware/validateRequest.middleware');
 const {
+  ROLES,
   COMPANY_SIZES,
   COMPANY_STATUSES,
   INTENT_LEVEL_LIST,
@@ -11,7 +13,15 @@ const {
 
 const router = express.Router();
 
-// Note: Stage 4 wires verifyJWT and authorizeRoles() onto protected routes once /api/auth exists.
+router.use(verifyJWT);
+
+const READ_ROLES = [
+  ROLES.ADMIN,
+  ROLES.SALES_MANAGER,
+  ROLES.SALES_REP,
+  ROLES.MARKETING_MANAGER,
+];
+const WRITE_ROLES = [ROLES.ADMIN, ROLES.SALES_MANAGER];
 
 const listCompaniesValidation = [
   query('page').optional().isInt({ min: 1 }).withMessage('page must be a positive integer'),
@@ -107,11 +117,29 @@ const updateCompanyValidation = [
     .withMessage('assignedTo must be a valid user ID'),
 ];
 
-router.get('/', listCompaniesValidation, validateRequest, companyController.listCompanies);
-router.get('/:id', validateObjectId('id'), companyController.getCompanyById);
-router.post('/', createCompanyValidation, validateRequest, companyController.createCompany);
+router.get(
+  '/',
+  authorizeRoles(...READ_ROLES),
+  listCompaniesValidation,
+  validateRequest,
+  companyController.listCompanies
+);
+router.get(
+  '/:id',
+  authorizeRoles(...READ_ROLES),
+  validateObjectId('id'),
+  companyController.getCompanyById
+);
+router.post(
+  '/',
+  authorizeRoles(...WRITE_ROLES),
+  createCompanyValidation,
+  validateRequest,
+  companyController.createCompany
+);
 router.patch(
   '/:id',
+  authorizeRoles(...WRITE_ROLES),
   validateObjectId('id'),
   updateCompanyValidation,
   validateRequest,
@@ -119,11 +147,17 @@ router.patch(
 );
 router.put(
   '/:id',
+  authorizeRoles(...WRITE_ROLES),
   validateObjectId('id'),
   updateCompanyValidation,
   validateRequest,
   companyController.updateCompany
 );
-router.delete('/:id', validateObjectId('id'), companyController.archiveCompany);
+router.delete(
+  '/:id',
+  authorizeRoles(...WRITE_ROLES),
+  validateObjectId('id'),
+  companyController.archiveCompany
+);
 
 module.exports = router;
